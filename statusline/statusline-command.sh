@@ -5,6 +5,7 @@
 #   C 34% ▦1M · W 09%󰅀02 ↺6d 05:16 · S 08%󰅀10 ↺04:06
 #
 #   row 1  effort model ❯ [Ξ xistack version ❯] disk folder ⎇  branch
+#          (⑂ branch in a linked worktree)
 #   row 2  context usage and window size · 5-hour pace, limit and reset
 #          countdown · weekly pace, limit and reset countdown
 #
@@ -138,6 +139,15 @@ fi
 NERD=no
 [[ $CLAUDE_CODE_STATUS_BAR_NERD_FONT == yes || $CLAUDE_CODE_STATUS_BAR_NERD_FONT == 1 ]] && NERD=yes
 
+# CLAUDE_CODE_STATUS_BAR_CHINESE=yes (or 1) swaps the branch and worktree
+# markers, the Session Heating icon and the row-2 labels for Chinese characters:
+# ⽀ branch, 木 worktree, 烫/凉/关 hot/cold/off, 文/周/场 context/week/session.
+# Where it has a glyph it wins over both Nerd Font switches; effort, disk and
+# pace have none and keep following CLAUDE_CODE_STATUS_BAR_NERD_FONT. Every one
+# of these characters is two columns wide, and the width counts below say so.
+ZH=no
+[[ $CLAUDE_CODE_STATUS_BAR_CHINESE == yes || $CLAUDE_CODE_STATUS_BAR_CHINESE == 1 ]] && ZH=yes
+
 # ── colours (256-colour ANSI) ────────────────────────────────────────────────
 MAGENTA='\033[38;5;135m'
 CYAN='\033[38;5;74m'
@@ -155,8 +165,6 @@ RESET='\033[0m'
 
 DOT="${DIM} · ${RESET}"      # neutral separator
 ARR="${DIM} ❯ ${RESET}"      # drill-down: model into its workspace
-BRA="${DIM} ⎇  ${RESET}"     # branch marker, 4 cols: U+2387 sits tight
-                             # against the name without the extra space
 RST="${DIM}↺${RESET}"        # U+21BA reset-countdown marker
 
 # ── git branch ───────────────────────────────────────────────────────────────
@@ -167,6 +175,39 @@ branch=""
 if [ -d "$cwd" ]; then
   branch=$(git -C "$cwd" -c core.fsmonitor=false symbolic-ref --short HEAD 2>/dev/null) \
     || branch=$(git -C "$cwd" -c core.fsmonitor=false rev-parse --short HEAD 2>/dev/null)
+fi
+
+# Linked worktree or not, without another fork: walk up from cwd to the first
+# .git. A linked worktree has a .git file reading "gitdir: <repo>/.git/
+# worktrees/<name>"; the main checkout has a .git directory, and a submodule's
+# .git file points into .git/modules instead, so neither matches.
+worktree=no
+if [ -n "$branch" ]; then
+  d=$cwd
+  while [ -n "$d" ]; do
+    if [ -e "$d/.git" ]; then
+      gl=
+      [ -f "$d/.git" ] && IFS= read -r gl < "$d/.git"
+      [[ $gl =~ ^gitdir:\ .*/worktrees/[^/]+/?$ ]] && worktree=yes
+      break
+    fi
+    d=${d%/*}
+  done
+fi
+
+# Branch marker before the branch name: grey in the main checkout, green in a
+# linked worktree. BRA_W is its width in columns, leading space included.
+# U+2387 and the Nerd Font tree sit tight against the name, so they get two
+# trailing spaces; the narrow fork and the wide Chinese characters get one.
+if [ "$worktree" = yes ]; then
+  if   [ "$ZH" = yes ];   then BRA=" ${GREEN}木${RESET} ";  BRA_W=4  # U+6728 tree
+  elif [ "$NERD" = yes ]; then BRA=" ${GREEN}󰹩${RESET}  "; BRA_W=4  # md-tree_outline
+  else                         BRA=" ${GREEN}⑂${RESET} ";  BRA_W=3  # U+2442 OCR fork hook
+  fi
+else
+  if [ "$ZH" = yes ]; then BRA=" ${DIM}⽀${RESET} ";  BRA_W=4  # U+2F40 Kangxi radical branch
+  else                     BRA=" ${DIM}⎇${RESET}  "; BRA_W=4  # U+2387 alternative key symbol
+  fi
 fi
 
 # Claude Code exports COLUMNS (v2.1.153+). Never probe /dev/tty: the script has
@@ -225,6 +266,17 @@ case $heat in
   cold) HEAT_COL='\033[38;5;45m';  [ "$HEAT_NERD" = yes ] && HEAT_ICON='󰜗' || HEAT_ICON='❆' ;;  # md-snowflake / U+2746
   off)  HEAT_COL='\033[38;5;242m'; [ "$HEAT_NERD" = yes ] && HEAT_ICON='󰫘' || HEAT_ICON='◌' ;;  # md-radiator_off / U+25CC
 esac
+# Chinese mode: 烫 scalding, 凉 cool, 关 off. Two columns wide, so the icon and
+# its space take 3 instead of 2.
+HEAT_W=2
+if [ "$ZH" = yes ] && [ -n "$HEAT_ICON" ]; then
+  case $heat in
+    hot)  HEAT_ICON='烫' ;;
+    cold) HEAT_ICON='凉' ;;
+    off)  HEAT_ICON='关' ;;
+  esac
+  HEAT_W=3
+fi
 
 # ── disk usage icon, before the folder ───────────────────────────────────────
 # Usage of the filesystem holding /, as 1 - available/size. On macOS every APFS
@@ -266,10 +318,10 @@ fi
 # it. Both glyph sets are single-column, so it adds 2 with its space.
 r1_width() {
   R1W=0
-  [ -n "$model" ]  && R1W=$(( R1W + ${#model}${EFF_ICON:+ + 2}${HEAT_ICON:+ + 2} ))
+  [ -n "$model" ]  && R1W=$(( R1W + ${#model}${EFF_ICON:+ + 2}${HEAT_ICON:+ + $HEAT_W} ))
   [ -n "$xi" ]     && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 3 )); R1W=$(( R1W + 2 + ${#xi} )); }
   [ -n "$folder" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 3 )); R1W=$(( R1W + ${#folder}${DISK_ICON:+ + 2} )); }
-  [ -n "$branch" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 4 )); R1W=$(( R1W + ${#branch} )); }
+  [ -n "$branch" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + BRA_W )); R1W=$(( R1W + ${#branch} )); }
 }
 
 r1_width
@@ -379,6 +431,12 @@ pace_render() {
 # glyphs each group carries are added on top, in GLYPHS.
 GLYPHS=0
 
+# Group labels. The plain strings keep the ASCII letter for measuring; in
+# Chinese mode the shown label is two columns wide, one more than the letter,
+# so each label adds LBL_X to GLYPHS.
+LBL_C=C; LBL_W=W; LBL_S=S; LBL_X=0
+[ "$ZH" = yes ] && { LBL_C=文; LBL_W=周; LBL_S=场; LBL_X=1; }
+
 # ── context group: C 34% ▦1M ──
 # The icon binds to the window size, so if the size goes the icon goes with it.
 ctx_p=""; ctx_c=""
@@ -386,7 +444,7 @@ if [ -n "$ctx_pct" ]; then
   grade "$ctx_pct" 35 40 50
   printf -v n '%02d%%' "$ctx_pct"
   ctx_p="C $n${size:+ $size}"
-  ctx_c="${DIM}C${RESET} ${COL}${n}${RESET}${size:+ ${DIM}${CTX_ICON}${RESET}${GREY}${size}${RESET}}"
+  ctx_c="${DIM}${LBL_C}${RESET} ${COL}${n}${RESET}${size:+ ${DIM}${CTX_ICON}${RESET}${GREY}${size}${RESET}}"
   [ -n "$size" ] && GLYPHS=$(( GLYPHS + 1 ))
 fi
 
@@ -394,9 +452,12 @@ fi
 # label, then the window's usage percentage, the chevron and its pace
 # value, and the reset countdown last.
 # build_limit <var-prefix> <label> <pct> <cd> <pace> <yellow> <orange> <red>
-# Band edges for the pace come from PF/PFF/PS/PSF, set by the caller.
+# <label> is the ASCII letter S or W: the width is measured with it, and the
+# label drawn is LBL_S or LBL_W. Band edges for the pace come from
+# PF/PFF/PS/PSF, set by the caller.
 build_limit() {
-  local pfx=$1 label=$2 pct=$3 cd=$4 pc=$5 plain="" col_s=""
+  local pfx=$1 label=$2 pct=$3 cd=$4 pc=$5 plain="" col_s="" shown=$LBL_S
+  [ "$label" = W ] && shown=$LBL_W
   printf -v "${pfx}_p" '%s' ""
   printf -v "${pfx}_c" '%s' ""
   [ -z "$pct" ] && return
@@ -404,15 +465,17 @@ build_limit() {
   grade "$pct" "$6" "$7" "$8"
   printf -v n '%02d%%' "$pct"
   plain="${label} $n${PACE_P}${cd:+ $cd}"
-  col_s="${DIM}${label}${RESET} ${COL}${n}${RESET}${PACE_C}${cd:+ ${RST}${GREY}${cd}${RESET}}"
+  col_s="${DIM}${shown}${RESET} ${COL}${n}${RESET}${PACE_C}${cd:+ ${RST}${GREY}${cd}${RESET}}"
   printf -v "${pfx}_p" '%s' "$plain"
   printf -v "${pfx}_c" '%s' "$col_s"
+  GLYPHS=$(( GLYPHS + LBL_X ))                     # a wide label
   [ -n "$cd" ]      && GLYPHS=$(( GLYPHS + 1 ))   # the reset marker
   [ -n "$PACE_P" ]  && GLYPHS=$(( GLYPHS + 1 ))   # the chevron
 }
 
 rebuild() {
   GLYPHS=0
+  [ -n "$ctx_p" ] && GLYPHS=$(( GLYPHS + LBL_X ))
   [ -n "$ctx_p" ] && [ -n "$size" ] && GLYPHS=$(( GLYPHS + 1 ))
   PF=$SESSION_FAST; PFF=$SESSION_FAST_FAR
   PS=$SESSION_SLOW; PSF=$SESSION_SLOW_FAR
@@ -439,7 +502,7 @@ r2_width
   size=""
   grade "$ctx_pct" 35 40 50
   printf -v n '%02d%%' "$ctx_pct"
-  ctx_p="C $n"; ctx_c="${DIM}C${RESET} ${COL}${n}${RESET}"
+  ctx_p="C $n"; ctx_c="${DIM}${LBL_C}${RESET} ${COL}${n}${RESET}"
   rebuild; r2_width
 }
 [ "$R2W" -gt "$budget" ] && [ -n "$week_cd" ] && { week_cd=""; rebuild; r2_width; }

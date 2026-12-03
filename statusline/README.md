@@ -8,11 +8,11 @@ C 34% ▦1M · W 09%▿02 ↺6d 05:16 · S 08%▿10 ↺04:06
 ```
 
 This is the default look, drawn with characters every monospace font has.
-`CLAUDE_CODE_STATUS_BAR_NERD_FONT` swaps the effort, disk and pace glyphs for
-Nerd Font icons.
+`CLAUDE_CODE_STATUS_BAR_NERD_FONT` swaps the effort, disk, worktree and pace
+glyphs for Nerd Font icons.
 
 - Row 1: effort, model, xistack version (inside an xistack workspace only),
-  disk usage icon, folder and git branch.
+  disk usage icon, folder and git branch, marked as a worktree when it is one.
 - Row 2: context usage and window size; the weekly and 5-hour rate limits, each
   with its pace (usage minus elapsed time) and reset countdown.
 
@@ -49,7 +49,8 @@ or `no`/`0`; unset means off.
 
 | Variable | Effect |
 | --- | --- |
-| `CLAUDE_CODE_STATUS_BAR_NERD_FONT` | Nerd Font icons for effort, disk and pace. Off: glyphs every monospace font has |
+| `CLAUDE_CODE_STATUS_BAR_NERD_FONT` | Nerd Font icons for effort, disk, worktree and pace. Off: glyphs every monospace font has |
+| `CLAUDE_CODE_STATUS_BAR_CHINESE` | [Chinese mode](#chinese-mode) for the branch and worktree markers, the Session Heating icon and the row-2 labels |
 | `CLAUDE_CODE_STATUS_BAR_MODEL_ABBR` | Shorten the model family to its initial: `Opus 5.5` becomes `O5.5` |
 | `CLAUDE_CODE_SESSION_HEATING_SHOW_IN_STATUSLINE` | Show [Session Heating](../mods/session-heating)'s state after the model |
 | `CLAUDE_CODE_SESSION_HEATING_NERD_FONT` | Nerd Font icons for that state (also needs `CLAUDE_CODE_STATUS_BAR_NERD_FONT`) |
@@ -83,6 +84,42 @@ switches above; a value that is not a whole number falls back to the default.
 | `CLAUDE_CODE_STATUS_BAR_DISK_FULL` | `98` |
 
 The icon goes with the folder: on a narrow terminal both are dropped together.
+
+## Branch and worktree marker
+
+The marker before the branch name shows whether the session runs in a linked
+git worktree:
+
+| Checkout | Unicode | Nerd Font | Chinese mode | Color |
+| --- | --- | --- | --- | --- |
+| Main checkout | `⎇` | `⎇` | `⽀` | grey (256-color 242) |
+| Linked worktree | `⑂` | `md-tree_outline` | `木` | green (256-color 71) |
+
+The name after it is always the branch. A linked worktree is found by its
+`.git` file, which points into `.git/worktrees/`; a submodule's `.git` file
+points into `.git/modules/` and keeps the main-checkout marker.
+
+## Chinese mode
+
+`CLAUDE_CODE_STATUS_BAR_CHINESE` swaps these for Chinese characters:
+
+| Part | Default | Chinese mode |
+| --- | --- | --- |
+| Branch marker | `⎇` | `⽀` (branch) |
+| Worktree marker | `⑂` / `md-tree_outline` | `木` (tree) |
+| Session Heating: hot, cold, off | `♨` `❆` `◌` | `烫` `凉` `关` |
+| Row 2 labels: context, weekly, 5-hour | `C` `W` `S` | `文` `周` `场` |
+
+```
+∶ O5.5 烫 ❯ ⛁ my-project 木 feat/add-login-page
+文 34% ▦1M · 周 09%▿02 ↺6d 05:16 · 场 08%▿10 ↺04:06
+```
+
+Where Chinese mode has a character, it wins over both Nerd Font switches. The
+effort, disk and pace icons have none and keep following
+`CLAUDE_CODE_STATUS_BAR_NERD_FONT`. The characters are two columns wide, and the
+width counts include that. Most monospace fonts have no CJK glyphs, so the
+terminal draws them from a fallback font.
 
 ## Session Heating icon
 
