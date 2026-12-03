@@ -3,16 +3,16 @@
 A two-row statusline command for Claude Code.
 
 ```
-⁖ Opus 5 ❯ my-project ⎇  feat/add-login-page
+⁖ Opus 5 ❯ ⛁ my-project ⎇  feat/add-login-page
 C 34% ▦1M · W 09%▿02 ↺6d 05:16 · S 08%▿10 ↺04:06
 ```
 
 This is the default look, drawn with characters every monospace font has.
-`CLAUDE_CODE_STATUS_BAR_NERD_FONT` swaps the effort and pace glyphs for Nerd
-Font icons.
+`CLAUDE_CODE_STATUS_BAR_NERD_FONT` swaps the effort, disk and pace glyphs for
+Nerd Font icons.
 
 - Row 1: effort, model, xistack version (inside an xistack workspace only),
-  folder and git branch.
+  disk usage icon, folder and git branch.
 - Row 2: context usage and window size; the weekly and 5-hour rate limits, each
   with its pace (usage minus elapsed time) and reset countdown.
 
@@ -49,10 +49,40 @@ or `no`/`0`; unset means off.
 
 | Variable | Effect |
 | --- | --- |
-| `CLAUDE_CODE_STATUS_BAR_NERD_FONT` | Nerd Font icons for effort and pace. Off: glyphs every monospace font has |
+| `CLAUDE_CODE_STATUS_BAR_NERD_FONT` | Nerd Font icons for effort, disk and pace. Off: glyphs every monospace font has |
 | `CLAUDE_CODE_STATUS_BAR_MODEL_ABBR` | Shorten the model family to its initial: `Opus 5.5` becomes `O5.5` |
 | `CLAUDE_CODE_SESSION_HEATING_SHOW_IN_STATUSLINE` | Show [Session Heating](../mods/session-heating)'s state after the model |
 | `CLAUDE_CODE_SESSION_HEATING_NERD_FONT` | Nerd Font icons for that state (also needs `CLAUDE_CODE_STATUS_BAR_NERD_FONT`) |
+
+## Disk usage icon
+
+The icon before the folder shows how full the system disk is. Usage is
+`(size − available) / size` from `df -Pk /`, rounded down.
+
+On macOS every APFS volume of the boot disk (Data, `/nix`, VM and the rest)
+shares one container, and `df` reports that container's size and free space for
+each of them. So the number covers everything that fills the disk: Docker,
+Colima, Homebrew, Nix, caches. Purgeable space is not counted as free, so the
+reading is a few points higher than Finder's or iStat Menus'. That is on
+purpose: macOS frees purgeable space only under pressure.
+
+| Usage | Unicode | Nerd Font | Color |
+| --- | --- | --- | --- |
+| below `WARN` | `⛁` | `md-harddisk` | green (256-color 71) |
+| `WARN` to below `CRIT` | `⛁` | `md-harddisk` | orange (256-color 208) |
+| `CRIT` to below `FULL` | `⛁` | `md-harddisk` | red (256-color 167) |
+| `FULL` and above | `⛃` | `md-harddisk_remove` | red (256-color 167) |
+
+Each threshold is the percentage where its band starts. Set them like the
+switches above; a value that is not a whole number falls back to the default.
+
+| Variable | Default |
+| --- | --- |
+| `CLAUDE_CODE_STATUS_BAR_DISK_WARN` | `80` |
+| `CLAUDE_CODE_STATUS_BAR_DISK_CRIT` | `90` |
+| `CLAUDE_CODE_STATUS_BAR_DISK_FULL` | `98` |
+
+The icon goes with the folder: on a narrow terminal both are dropped together.
 
 ## Session Heating icon
 
@@ -74,7 +104,7 @@ Inside an [xistack](https://github.com/frameleap/xistack) workspace, row 1
 shows the xistack version in use between the model and the folder:
 
 ```
-⁖ Opus 5 ❯ Ξ 0.8.2 ❯ my-workspace ⎇  main
+⁖ Opus 5 ❯ Ξ 0.8.2 ❯ ⛁ my-workspace ⎇  main
 ```
 
 There is no switch. xistack's hooks write the version the session runs from to

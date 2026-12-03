@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Claude Code status line — two rows.
 #
-#   󰫆 Opus 5 ❯ my-project ⎇  feat/add-login-page
+#   󰫆 Opus 5 ❯ 󰋊 my-project ⎇  feat/add-login-page
 #   C 34% ▦1M · W 09%󰅀02 ↺6d 05:16 · S 08%󰅀10 ↺04:06
 #
-#   row 1  effort model ❯ [Ξ xistack version ❯] folder ⎇  branch
+#   row 1  effort model ❯ [Ξ xistack version ❯] disk folder ⎇  branch
 #   row 2  context usage and window size · 5-hour pace, limit and reset
 #          countdown · weekly pace, limit and reset countdown
 #
@@ -12,7 +12,8 @@
 # toggle (debounced 300ms), plus the settings.json refreshInterval tick — which
 # the countdowns need to stay true. Claude Code cancels an in-flight script when
 # the next update fires, so this stays cheap: one jq fork for all parsing,
-# formatting and countdown arithmetic, one git fork, everything else builtins.
+# formatting and countdown arithmetic, one git fork, one df fork, everything
+# else builtins.
 #
 # Row 1 is elided to fit before anything else happens: when row 1 overruns the
 # terminal Claude Code truncates it and discards every row below, so a too-long
@@ -225,11 +226,49 @@ case $heat in
   off)  HEAT_COL='\033[38;5;242m'; [ "$HEAT_NERD" = yes ] && HEAT_ICON='󰫘' || HEAT_ICON='◌' ;;  # md-radiator_off / U+25CC
 esac
 
+# ── disk usage icon, before the folder ───────────────────────────────────────
+# Usage of the filesystem holding /, as 1 - available/size. On macOS every APFS
+# volume of the boot disk (Data, /nix, VM, …) draws from one shared container,
+# and df reports that container's size and free space for each of them, so this
+# counts Docker, Colima, Homebrew, Nix and caches alike. A volume's own Capacity
+# column would count only that volume. Purgeable space is not counted as free:
+# the reading is pessimistic, a few points above Finder's. On Linux the
+# root-reserved blocks count as used, which a normal user cannot write either.
+# The fraction is floored, so "full" means the threshold is truly reached.
+#
+# Thresholds are the percentages where each band starts:
+#   0 … WARN-1 green ⛁ · WARN … CRIT-1 orange ⛁ · CRIT … FULL-1 red ⛁ · FULL+ red ⛃
+# A value that is not a whole number falls back to its default.
+DISK_WARN=${CLAUDE_CODE_STATUS_BAR_DISK_WARN:-80}; [[ $DISK_WARN =~ ^[0-9]+$ ]] || DISK_WARN=80
+DISK_CRIT=${CLAUDE_CODE_STATUS_BAR_DISK_CRIT:-90}; [[ $DISK_CRIT =~ ^[0-9]+$ ]] || DISK_CRIT=90
+DISK_FULL=${CLAUDE_CODE_STATUS_BAR_DISK_FULL:-98}; [[ $DISK_FULL =~ ^[0-9]+$ ]] || DISK_FULL=98
+DISK_ICON=''; DISK_COL=''
+# The fields are matched from the line's end, so a device name with spaces
+# cannot shift them. No match (df failed or printed something else): no icon.
+disk_df=$(df -Pk / 2>/dev/null)
+if [[ ${disk_df##*$'\n'} =~ ([0-9]+)\ +[0-9]+\ +([0-9]+)\ +[0-9]+%\ +/$ ]] \
+  && [ "${BASH_REMATCH[1]}" -gt 0 ]; then
+  disk_pct=$(( (BASH_REMATCH[1] - BASH_REMATCH[2]) * 100 / BASH_REMATCH[1] ))
+  if [ "$NERD" = yes ]; then
+    DISK_ICON='󰋊'                                    # md-harddisk
+    [ "$disk_pct" -ge "$DISK_FULL" ] && DISK_ICON='󱁌'  # md-harddisk_remove
+  else
+    DISK_ICON='⛁'                                    # U+26C1 white draughts king
+    [ "$disk_pct" -ge "$DISK_FULL" ] && DISK_ICON='⛃'  # U+26C3 black draughts king
+  fi
+  if   [ "$disk_pct" -ge "$DISK_CRIT" ] || [ "$disk_pct" -ge "$DISK_FULL" ]; then DISK_COL=$RED
+  elif [ "$disk_pct" -ge "$DISK_WARN" ]; then DISK_COL=$ORANGE
+  else DISK_COL=$GREEN
+  fi
+fi
+
+# The disk icon binds to the folder, so if the folder goes the icon goes with
+# it. Both glyph sets are single-column, so it adds 2 with its space.
 r1_width() {
   R1W=0
   [ -n "$model" ]  && R1W=$(( R1W + ${#model}${EFF_ICON:+ + 2}${HEAT_ICON:+ + 2} ))
   [ -n "$xi" ]     && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 3 )); R1W=$(( R1W + 2 + ${#xi} )); }
-  [ -n "$folder" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 3 )); R1W=$(( R1W + ${#folder} )); }
+  [ -n "$folder" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 3 )); R1W=$(( R1W + ${#folder}${DISK_ICON:+ + 2} )); }
   [ -n "$branch" ] && { [ "$R1W" -gt 0 ] && R1W=$(( R1W + 4 )); R1W=$(( R1W + ${#branch} )); }
 }
 
@@ -255,7 +294,7 @@ if [ -n "$xi" ]; then
 fi
 if [ -n "$folder" ]; then
   [ -n "$row1" ] && row1="${row1}${ARR}"
-  row1="${row1}${CYAN}${folder}${RESET}"
+  row1="${row1}${DISK_ICON:+${DISK_COL}${DISK_ICON}${RESET} }${CYAN}${folder}${RESET}"
 fi
 if [ -n "$branch" ]; then
   [ -n "$row1" ] && row1="${row1}${BRA}"
