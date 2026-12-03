@@ -4,7 +4,7 @@ A two-row statusline command for Claude Code.
 
 ```
 ⁖ Opus 5 ❯ ⛁ my-project ⎇  feat/add-login-page
-C 34% ▦1M · W 09%▿02 ↺6d 05:16 · S 08%▿10 ↺04:06
+C 34% ▦1M · W09%▿02 ↺6d 05:16 · S08%▿10 ↺04:06
 ```
 
 This is the default look, drawn with characters every monospace font has.
@@ -112,7 +112,7 @@ points into `.git/modules/` and keeps the main-checkout marker.
 
 ```
 ∶ O5.5 烫 ❯ ⛁ my-project 木 feat/add-login-page
-文 34% ▦1M · 周 09%▿02 ↺6d 05:16 · 期 08%▿10 ↺04:06
+文 34% ▦1M · 周09%▿02 ↺6d 05:16 · 期08%▿10 ↺04:06
 ```
 
 Where Chinese mode has a character, it wins over both Nerd Font switches. The

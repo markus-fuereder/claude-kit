@@ -2,7 +2,7 @@
 # Claude Code status line — two rows.
 #
 #   󰫆 Opus 5 ❯ 󰋊 my-project ⎇  feat/add-login-page
-#   C 34% ▦1M · W 09%󰅀02 ↺6d 05:16 · S 08%󰅀10 ↺04:06
+#   C 34% ▦1M · W09%󰅀02 ↺6d 05:16 · S08%󰅀10 ↺04:06
 #
 #   row 1  effort model ❯ [Ξ xistack version ❯] disk folder ⎇  branch
 #          (⑂ branch in a linked worktree)
@@ -197,11 +197,11 @@ fi
 
 # Branch marker before the branch name: grey in the main checkout, green in a
 # linked worktree. BRA_W is its width in columns, leading space included.
-# U+2387 and the Nerd Font tree sit tight against the name, so they get two
-# trailing spaces; the narrow fork and the wide Chinese characters get one.
+# U+2387 sits tight against the name, so it gets two trailing spaces; the
+# narrow fork, the Nerd Font tree and the wide Chinese characters get one.
 if [ "$worktree" = yes ]; then
   if   [ "$ZH" = yes ];   then BRA=" ${GREEN}木${RESET} ";  BRA_W=4  # U+6728 tree
-  elif [ "$NERD" = yes ]; then BRA=" ${GREEN}󰹩${RESET}  "; BRA_W=4  # md-tree_outline
+  elif [ "$NERD" = yes ]; then BRA=" ${GREEN}󰹩${RESET} ";  BRA_W=3  # md-tree_outline
   else                         BRA=" ${GREEN}⑂${RESET} ";  BRA_W=3  # U+2442 OCR fork hook
   fi
 else
@@ -448,7 +448,7 @@ if [ -n "$ctx_pct" ]; then
   [ -n "$size" ] && GLYPHS=$(( GLYPHS + 1 ))
 fi
 
-# ── limit groups: S 07%󰅀09 ↺04:13 ──
+# ── limit groups: S07%󰅀09 ↺04:13 ──
 # label, then the window's usage percentage, the chevron and its pace
 # value, and the reset countdown last.
 # build_limit <var-prefix> <label> <pct> <cd> <pace> <yellow> <orange> <red>
@@ -464,8 +464,8 @@ build_limit() {
   pace_render "$pc"
   grade "$pct" "$6" "$7" "$8"
   printf -v n '%02d%%' "$pct"
-  plain="${label} $n${PACE_P}${cd:+ $cd}"
-  col_s="${DIM}${shown}${RESET} ${COL}${n}${RESET}${PACE_C}${cd:+ ${RST}${GREY}${cd}${RESET}}"
+  plain="${label}$n${PACE_P}${cd:+ $cd}"
+  col_s="${DIM}${shown}${RESET}${COL}${n}${RESET}${PACE_C}${cd:+ ${RST}${GREY}${cd}${RESET}}"
   printf -v "${pfx}_p" '%s' "$plain"
   printf -v "${pfx}_c" '%s' "$col_s"
   GLYPHS=$(( GLYPHS + LBL_X ))                     # a wide label
