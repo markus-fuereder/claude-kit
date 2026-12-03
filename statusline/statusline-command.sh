@@ -141,7 +141,7 @@ NERD=no
 
 # CLAUDE_CODE_STATUS_BAR_CHINESE=yes (or 1) swaps the branch and worktree
 # markers, the Session Heating icon and the row-2 labels for Chinese characters:
-# ⽀ branch, 木 worktree, 烫/凉/关 hot/cold/off, 文/周/场 context/week/session.
+# ⽀ branch, 木 worktree, 烫/凉/关 hot/cold/off, 文/周/期 context/week/session.
 # Where it has a glyph it wins over both Nerd Font switches; effort, disk and
 # pace have none and keep following CLAUDE_CODE_STATUS_BAR_NERD_FONT. Every one
 # of these characters is two columns wide, and the width counts below say so.
@@ -435,7 +435,7 @@ GLYPHS=0
 # Chinese mode the shown label is two columns wide, one more than the letter,
 # so each label adds LBL_X to GLYPHS.
 LBL_C=C; LBL_W=W; LBL_S=S; LBL_X=0
-[ "$ZH" = yes ] && { LBL_C=文; LBL_W=周; LBL_S=场; LBL_X=1; }
+[ "$ZH" = yes ] && { LBL_C=文; LBL_W=周; LBL_S=期; LBL_X=1; }
 
 # ── context group: C 34% ▦1M ──
 # The icon binds to the window size, so if the size goes the icon goes with it.

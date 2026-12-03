@@ -108,11 +108,11 @@ points into `.git/modules/` and keeps the main-checkout marker.
 | Branch marker | `⎇` | `⽀` (branch) |
 | Worktree marker | `⑂` / `md-tree_outline` | `木` (tree) |
 | Session Heating: hot, cold, off | `♨` `❆` `◌` | `烫` `凉` `关` |
-| Row 2 labels: context, weekly, 5-hour | `C` `W` `S` | `文` `周` `场` |
+| Row 2 labels: context, weekly, 5-hour | `C` `W` `S` | `文` `周` `期` |
 
 ```
 ∶ O5.5 烫 ❯ ⛁ my-project 木 feat/add-login-page
-文 34% ▦1M · 周 09%▿02 ↺6d 05:16 · 场 08%▿10 ↺04:06
+文 34% ▦1M · 周 09%▿02 ↺6d 05:16 · 期 08%▿10 ↺04:06
 ```
 
 Where Chinese mode has a character, it wins over both Nerd Font switches. The
